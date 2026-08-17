@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RiskSense — Transaction Risk Engine Prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+ 
+  :root{
+    --navy:#0E1B33;
+    --navy-2:#16294A;
+    --steel:#3C5A82;
+    --paper:#F4F6F9;
+    --panel:#FFFFFF;
+    --line:#DDE3EC;
+    --ink:#12213D;
+    --muted:#5C6B84;
+    --teal:#0E7C86;
+    --low:#2F9E44;
+    --med:#D6A02C;
+    --high:#D9642C;
+    --crit:#C0392B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+ 
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--navy);
+    padding-bottom:18px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .brand{display:flex; align-items:baseline; gap:12px;}
+  .brand-mark{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    background:var(--navy);
+    color:#fff;
+    padding:4px 8px;
+    border-radius:3px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:28px;
+    margin:6px 0 2px;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--muted); font-size:13.5px;}
+  .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    text-align:right;
+    line-height:1.5;
+  }
+ 
+  .intro{
+    background:#EAF1F6;
+    border:1px solid var(--line);
+    border-left:4px solid var(--teal);
+    border-radius:6px;
+    padding:12px 16px;
+    font-size:13.5px;
+    color:var(--navy-2);
+    margin-bottom:22px;
+    line-height:1.5;
+  }
+ 
+  .grid{
+    display:grid;
+    grid-template-columns:1.05fr 1.4fr;
+    gap:22px;
+  }
+  @media (max-width:880px){ .grid{grid-template-columns:1fr;} }
+ 
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px 22px 24px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--navy-2);
+    margin:0 0 18px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .panel h2::before{
+    content:'';
+    width:6px;height:6px;
+    background:var(--teal);
+    border-radius:50%;
+    display:inline-block;
+  }
+ 
+  .field{margin-bottom:18px;}
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .field label b{color:var(--ink); font-weight:600;}
+  .field .val{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--navy);
+    font-weight:600;
+  }
+  input[type=range]{
+    width:100%;
+    accent-color:var(--navy);
+    height:4px;
+  }
+  .hint{
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:5px;
+  }
+  .toggles-label{
+    font-size:12.5px;
+    color:var(--muted);
+    margin:4px 0 10px;
+  }
+ 
+  .toggles{display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-bottom:6px;}
+  .toggle{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    cursor:pointer;
+    font-size:13px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    transition:border-color .15s, background .15s;
+    user-select:none;
+  }
+  .toggle:hover{border-color:var(--steel);}
+  .toggle.on{
+    border-color:var(--crit);
+    background:#FBEDEA;
+  }
+  .toggle .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--line);
+    flex-shrink:0;
+    margin-left:8px;
+  }
+  .toggle.on .dot{background:var(--crit);}
+  .toggle-name{font-weight:500;}
+  .toggle-sub{display:block; font-size:11px; color:var(--muted); margin-top:2px; font-weight:400;}
+ 
+  /* right panel */
+  .score-row{display:flex; gap:22px; align-items:center; margin-bottom:6px;}
+  .gauge-wrap{position:relative; width:150px; height:150px; flex-shrink:0;}
+  svg{transform:rotate(-90deg);}
+  .gauge-num{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .gauge-num .n{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:34px; font-weight:700; color:var(--navy);
+    line-height:1;
+  }
+  .gauge-num .l{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px; color:var(--muted); letter-spacing:.08em; margin-top:4px;
+  }
+ 
+  .decision{
+    flex:1;
+  }
+  .decision-badge{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.05em;
+    padding:6px 12px;
+    border-radius:5px;
+    color:#fff;
+    margin-bottom:10px;
+  }
+  .decision-text{font-size:13.5px; color:var(--muted); line-height:1.5;}
+ 
+  .band-bar{
+    height:8px;
+    border-radius:5px;
+    background:linear-gradient(90deg,var(--low) 0 30%,var(--med) 30% 60%,var(--high) 60% 85%,var(--crit) 85% 100%);
+    position:relative;
+    margin:18px 0 6px;
+  }
+  .band-marker{
+    position:absolute;
+    top:-5px;
+    width:2px;
+    height:18px;
+    background:var(--navy);
+  }
+  .band-labels{
+    display:flex; justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px; color:var(--muted);
+  }
+ 
+  .explain{margin-top:22px;}
+  .explain-heading{
+    font-size:12.5px; color:var(--muted); margin-bottom:12px;
+  }
+  .explain-row{
+    display:grid;
+    grid-template-columns:150px 1fr 40px;
+    align-items:center;
+    gap:10px;
+    font-size:13px;
+    margin-bottom:10px;
+  }
+  .explain-row .name{color:var(--ink);}
+  .explain-row .bar-track{
+    height:8px; background:var(--paper); border-radius:4px; overflow:hidden; border:1px solid var(--line);
+  }
+  .explain-row .bar-fill{
+    height:100%; border-radius:4px; background:var(--navy); transition:width .25s;
+  }
+  .explain-row .pts{
+    font-family:'IBM Plex Mono',monospace;
+    text-align:right; color:var(--muted); font-size:12px;
+  }
+ 
+  .why{
+    margin-top:20px;
+    border-top:1px dashed var(--line);
+    padding-top:16px;
+  }
+  .why h3{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--navy-2); margin:0 0 10px;
+  }
+  .why ul{margin:0; padding-left:18px; font-size:13.5px; color:var(--muted); line-height:1.7;}
+  .why li b{color:var(--ink);}
+ 
+  footer{
+    margin-top:26px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+ 
+  <header>
+    <div class="brand">
+      <span class="brand-mark">S21</span>
+      <div>
+        <h1>RiskSense</h1>
+        <div class="sub">See how the system decides if a transaction is safe — try it below</div>
+      </div>
+    </div>
+    <div class="tag">This is a demo simulation<br>not connected to real bank data</div>
+  </header>
+ 
+  <div class="intro">
+    Move the sliders and switches on the left like you're describing a real transaction.
+    Watch the score and decision on the right update instantly — and see exactly which
+    factors pushed the risk up or down.
+  </div>
+ 
+  <div class="grid">
+ 
+    <!-- LEFT: inputs -->
+    <div class="panel">
+      <h2>Transaction Inputs</h2>
+ 
+      <div class="field">
+        <label><b>How much money is being sent?</b> <span class="val" id="amtVal">₹8,000</span></label>
+        <input type="range" id="amount" min="100" max="200000" step="100" value="8000">
+      </div>
+ 
+      <div class="field">
+        <label><b>How unusual is this for the user?</b> <span class="val" id="devVal">Normal</span></label>
+        <input type="range" id="deviation" min="1" max="20" step="0.5" value="1">
+        <div class="hint">Left = matches their normal spending · Right = way bigger than usual</div>
+      </div>
+ 
+      <div class="field">
+        <label><b>How many transactions in the last hour?</b> <span class="val" id="freqVal">1</span></label>
+        <input type="range" id="frequency" min="1" max="12" step="1" value="1">
+        <div class="hint">A sudden burst of transactions is a common fraud pattern</div>
+      </div>
+ 
+      <div class="toggles-label">Tap to switch these on if they apply:</div>
+      <div class="toggles">
+        <div class="toggle" id="t-device">
+          <div><span class="toggle-name">Unknown device</span><span class="toggle-sub">phone/laptop we've never seen on this account</span></div>
+          <span class="dot"></span>
+        </div>
+        <div class="toggle" id="t-location">
+          <div><span class="toggle-name">Unusual location</span><span class="toggle-sub">far from where this user normally is</span></div>
+          <span class="dot"></span>
+        </div>
+        <div class="toggle" id="t-beneficiary">
+          <div><span class="toggle-name">New recipient</span><span class="toggle-sub">money never sent to this person/account before</span></div>
+          <span class="dot"></span>
+        </div>
+        <div class="toggle" id="t-time">
+          <div><span class="toggle-name">Odd hour</span><span class="toggle-sub">happening outside this user's normal active hours</span></div>
+          <span class="dot"></span>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- RIGHT: output -->
+    <div class="panel">
+      <h2>What the System Decides</h2>
+ 
+      <div class="score-row">
+        <div class="gauge-wrap">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="62" stroke="#E4E9F0" stroke-width="12" fill="none"/>
+            <circle id="gaugeArc" cx="75" cy="75" r="62" stroke="#0E1B33" stroke-width="12" fill="none"
+                    stroke-dasharray="389.6" stroke-dashoffset="389.6" stroke-linecap="round"/>
+          </svg>
+          <div class="gauge-num">
+            <div class="n" id="scoreNum">0</div>
+            <div class="l">RISK SCORE</div>
+          </div>
+        </div>
+        <div class="decision">
+          <div class="decision-badge" id="decisionBadge">ALLOW</div>
+          <div class="decision-text" id="decisionText">Transaction matches known behavior. Processed without extra checks.</div>
+        </div>
+      </div>
+ 
+      <div class="band-bar">
+        <div class="band-marker" id="bandMarker" style="left:0%"></div>
+      </div>
+      <div class="band-labels">
+        <span>Safe</span><span>Double-check</span><span>Extra login step</span><span>Stop it</span>
+      </div>
+ 
+      <div class="explain">
+        <div class="explain-heading">How each factor added to the score</div>
+        <div class="explain-row">
+          <div class="name">Amount &amp; how unusual</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-amt" style="width:0%"></div></div>
+          <div class="pts" id="pts-amt">0</div>
+        </div>
+        <div class="explain-row">
+          <div class="name">Too many, too fast</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-freq" style="width:0%"></div></div>
+          <div class="pts" id="pts-freq">0</div>
+        </div>
+        <div class="explain-row">
+          <div class="name">Unknown device</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-dev" style="width:0%"></div></div>
+          <div class="pts" id="pts-dev">0</div>
+        </div>
+        <div class="explain-row">
+          <div class="name">Unusual location</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-loc" style="width:0%"></div></div>
+          <div class="pts" id="pts-loc">0</div>
+        </div>
+        <div class="explain-row">
+          <div class="name">New recipient</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-ben" style="width:0%"></div></div>
+          <div class="pts" id="pts-ben">0</div>
+        </div>
+        <div class="explain-row">
+          <div class="name">Odd hour</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-time" style="width:0%"></div></div>
+          <div class="pts" id="pts-time">0</div>
+        </div>
+      </div>
+ 
+      <div class="why">
+        <h3>In plain words, here's why</h3>
+        <ul id="whyList"><li>Waiting for input changes…</li></ul>
+      </div>
+    </div>
+ 
+  </div>
+ 
+  <footer>Built as a hackathon prototype — the scoring logic here is simplified to show how the idea works.</footer>
+</div>
+ 
+<script>
+const amount = document.getElementById('amount');
+const deviation = document.getElementById('deviation');
+const frequency = document.getElementById('frequency');
+const toggles = {
+  device: document.getElementById('t-device'),
+  location: document.getElementById('t-location'),
+  beneficiary: document.getElementById('t-beneficiary'),
+  time: document.getElementById('t-time'),
+};
+const state = { device:false, location:false, beneficiary:false, time:false };
+ 
+Object.keys(toggles).forEach(k=>{
+  toggles[k].addEventListener('click', ()=>{
+    state[k] = !state[k];
+    toggles[k].classList.toggle('on', state[k]);
+    compute();
+  });
+});
+[amount, deviation, frequency].forEach(el=>el.addEventListener('input', compute));
+ 
+function fmtINR(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+ 
+function compute(){
+  const amt = parseInt(amount.value,10);
+  const dev = parseFloat(deviation.value);
+  const freq = parseInt(frequency.value,10);
+ 
+  document.getElementById('amtVal').textContent = fmtINR(amt);
+  let devWord = 'Normal';
+  if(dev >= 15) devWord = 'Way bigger than usual';
+  else if(dev >= 8) devWord = 'Much bigger than usual';
+  else if(dev >= 3) devWord = 'A bit bigger than usual';
+  document.getElementById('devVal').textContent = devWord;
+  document.getElementById('freqVal').textContent = freq;
+ 
+  // --- weighted, transparent scoring (max 100) ---
+  const amtScore  = Math.min(22, Math.round((amt/200000)*22));
+  const devScore  = Math.min(18, Math.round((dev/20)*18));
+  const freqScore = Math.min(15, Math.round(((freq-1)/11)*15));
+  const devSig    = state.device ? 15 : 0;
+  const locSig    = state.location ? 15 : 0;
+  const benSig    = state.beneficiary ? 12 : 0;
+  const timeSig   = state.time ? 8 : 0;
+ 
+  const amountCombined = Math.min(30, amtScore + devScore); // fold "deviation" into amount factor visually
+  const total = Math.min(100, amountCombined + freqScore + devSig + locSig + benSig + timeSig);
+ 
+  // update bars
+  setBar('amt', amountCombined, 30);
+  setBar('freq', freqScore, 15);
+  setBar('dev', devSig, 15);
+  setBar('loc', locSig, 15);
+  setBar('ben', benSig, 12);
+  setBar('time', timeSig, 8);
+ 
+  // gauge
+  const circumference = 389.6;
+  const offset = circumference - (total/100)*circumference;
+  document.getElementById('gaugeArc').style.strokeDashoffset = offset;
+  document.getElementById('scoreNum').textContent = total;
+ 
+  // band marker
+  document.getElementById('bandMarker').style.left = total + '%';
+ 
+  // color + decision
+  let color, badge, text, gaugeColor;
+  if(total < 30){
+    color = '#2F9E44'; badge='✓ LET IT THROUGH'; gaugeColor='#2F9E44';
+    text = 'This looks like normal behavior for this user. No extra steps needed — it goes through right away.';
+  } else if(total < 60){
+    color = '#D6A02C'; badge='? ASK FOR OTP'; gaugeColor='#D6A02C';
+    text = 'A few things look slightly off. We send a one-time code to the user\'s phone to double-check it\'s really them.';
+  } else if(total < 85){
+    color = '#D9642C'; badge='!! EXTRA LOGIN STEP'; gaugeColor='#D9642C';
+    text = 'Several warning signs at once. The user has to verify their identity more strongly before this goes through.';
+  } else {
+    color = '#C0392B'; badge='✕ STOP & FLAG'; gaugeColor='#C0392B';
+    text = 'This matches patterns we usually see in fraud. The transaction is paused and sent for a human to review.';
+  }
+  document.getElementById('gaugeArc').style.stroke = gaugeColor;
+  const b = document.getElementById('decisionBadge');
+  b.textContent = badge; b.style.background = color;
+  document.getElementById('decisionText').textContent = text;
+ 
+  // why list
+  const reasons = [];
+  if(amountCombined > 18) reasons.push('<li>This <b>amount is much bigger</b> than what this user usually sends.</li>');
+  if(freqScore > 8) reasons.push('<li>There have been <b>several transactions very quickly</b> — a common fraud pattern.</li>');
+  if(state.device) reasons.push('<li>It\'s coming from a <b>device this account has never used before</b>.</li>');
+  if(state.location) reasons.push('<li>The <b>location doesn\'t match</b> where this user normally is.</li>');
+  if(state.beneficiary) reasons.push('<li>Money is going to <b>someone this user has never paid before</b>.</li>');
+  if(state.time) reasons.push('<li>It\'s happening at an <b>unusual time</b> for this user.</li>');
+  if(reasons.length===0) reasons.push('<li>Nothing unusual here — this looks like a routine transaction.</li>');
+  document.getElementById('whyList').innerHTML = reasons.join('');
+}
+ 
+function setBar(key, val, max){
+  const pct = Math.min(100, (val/max)*100);
+  document.getElementById('bar-'+key).style.width = pct+'%';
+  document.getElementById('pts-'+key).textContent = val;
+}
+ 
+compute();
+</script>
+</body>
+</html>
+ 
